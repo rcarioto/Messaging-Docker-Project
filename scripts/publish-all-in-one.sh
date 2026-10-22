@@ -36,7 +36,7 @@ echo "  docker pull ${NAMESPACE}/${IMAGE_NAME}:${TAG}"
 echo "  docker run --rm --name messaging-lab --shm-size=1g \\"
 echo "    -p 6379:6379 -p 61616:61616 -p 61613:61613 -p 1883:1883 -p 5672:5672 -p 8161:8161 \\"
 echo "    -p 5675:5675 -p 15672:15672 -p 9092:9092 -p 4222:4222 -p 8222:8222 \\"
-echo "    -p 5000:5000 -p 8086:8086 \\"
+echo "    -p 5001:5000 -p 8086:8086 \\"
 echo "    ${NAMESPACE}/${IMAGE_NAME}:${TAG}"
 echo
 echo "See docs/USAGE_GUIDE.md for ports and test commands."

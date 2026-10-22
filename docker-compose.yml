@@ -449,6 +449,55 @@ services:
     networks:
       - messaging-network
 
+  # Solace PubSub+ Standard (official image). Not bundled into rcarioto/messaging-lab.
+  # Host ports for MQTT/AMQP/Broker Manager are shifted so ActiveMQ and Pulsar keep their defaults.
+  solace:
+    image: solace/solace-pubsub-standard:latest
+    container_name: solace
+    shm_size: "1gb"
+    ulimits:
+      nofile:
+        soft: 2448
+        hard: 1048576
+    ports:
+      - "55554:55555"  # SMF (55555 is blocked on macOS)
+      - "8008:8008"    # WebSocket
+      - "8000:8000"    # MQTT over WebSocket
+      - "1886:1883"    # MQTT (ActiveMQ keeps 1883)
+      - "5676:5672"    # AMQP (ActiveMQ keeps 5672)
+      - "9000:9000"    # REST
+      - "2222:2222"    # CLI over SSH
+      - "8098:8080"    # Broker Manager / SEMP (Pulsar keeps 8080)
+    environment:
+      username_admin_globalaccesslevel: admin
+      username_admin_password: admin
+    volumes:
+      - solace-data:/var/lib/solace
+    networks:
+      - messaging-network
+
+  # IBM MQ Advanced for Developers
+  # Official image from IBM Container Registry. Not bundled into rcarioto/messaging-lab:
+  # the developer license does not allow redistributing the MQ image.
+  # Starting this service sets LICENSE=accept (IBM MQ Advanced for Developers).
+  ibmmq:
+    image: icr.io/ibm-messaging/mq:latest
+    container_name: ibmmq
+    ports:
+      - "1414:1414"  # Queue manager listener
+      - "9443:9443"  # Web console (HTTPS)
+    environment:
+      LICENSE: accept
+      MQ_QMGR_NAME: QM1
+      MQ_ADMIN_USER: admin
+      MQ_ADMIN_PASSWORD: passw0rd
+      MQ_APP_USER: app
+      MQ_APP_PASSWORD: passw0rd
+    volumes:
+      - ibmmq-data:/mnt/mqm
+    networks:
+      - messaging-network
+
   # Hermes (Allegro)
   hermes:
     build:
@@ -479,7 +528,7 @@ services:
       dockerfile: Dockerfile
     container_name: simplemq
     ports:
-      - "5000:5000"  # HTTP API
+      - "5001:5000"  # HTTP API (5000 is AirPlay on macOS)
     networks:
       - messaging-network
     healthcheck:
@@ -562,4 +611,6 @@ volumes:
   nats-data:
   rocketmq-data:
   emqx-data:
-  artemis-data: 
+  artemis-data:
+  ibmmq-data:
+  solace-data: 

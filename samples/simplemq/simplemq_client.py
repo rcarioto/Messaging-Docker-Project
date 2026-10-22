@@ -9,7 +9,7 @@ import json
 import time
 
 class SimpleMQClient:
-    def __init__(self, base_url="http://localhost:5000"):
+    def __init__(self, base_url="http://localhost:5001"):
         self.base_url = base_url
         
     def send_message(self, message):

@@ -46,7 +46,7 @@ Once started, you can access the web interfaces at:
 | **RocketMQ Dashboard** | http://localhost:8082 | - | - |
 | **EMQ X Dashboard** | http://localhost:18083 | - | - |
 | **Hermes Frontend** | http://localhost:8088 | - | - |
-| **SimpleMQ API** | http://localhost:5000 | - | - |
+| **SimpleMQ API** | http://localhost:5001 | - | - |
 
 ## 📝 Try the Examples
 

@@ -19,7 +19,7 @@ This document summarizes the new messaging middleware services that have been ad
 ### 2. **SimpleMQ**
 - **Repository**: https://github.com/vitorluis/SimpleMQ
 - **Type**: Simple message queue system
-- **Port**: 5000 (HTTP API)
+- **Port**: 5001 on the host, 5000 inside the container
 - **Features**:
   - Real-time messaging with HTTP API
   - Easy setup and configuration
@@ -139,7 +139,7 @@ curl http://localhost:8086/health
 curl http://localhost:8088
 
 # Test SimpleMQ
-curl http://localhost:5000
+curl http://localhost:5001
 
 # Test demo applications
 docker exec zyre ps aux | grep zyre_demo.py
@@ -198,7 +198,7 @@ docker-compose logs simplemq
 
 ### Access Web Interfaces
 - Hermes Frontend: http://localhost:8088
-- SimpleMQ API: http://localhost:5000
+- SimpleMQ API: http://localhost:5001
 
 ## 🔍 Troubleshooting
 

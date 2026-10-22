@@ -93,7 +93,7 @@ fi
 # Test SimpleMQ
 if test_container_running "simplemq"; then
     passed=$((passed + 1))
-    if test_http_endpoint "SimpleMQ API" "http://localhost:5000" 15; then
+    if test_http_endpoint "SimpleMQ API" "http://localhost:5001" 15; then
         passed=$((passed + 1))
     else
         failed=$((failed + 1))

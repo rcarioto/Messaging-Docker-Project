@@ -8,8 +8,11 @@ There are **two ways** to run messaging software from this project:
 |---|---|---|
 | **All-in-one image** | Single container on Docker Hub | Quick local lab (Redis, ActiveMQ, RabbitMQ, Kafka, NATS, demos) |
 | **Compose stack** | Many containers from this repo | Full set of brokers (Pulsar, RocketMQ, EMQX, Artemis, DDS demos, …) |
+| **IBM MQ Developer** | Official IBM container, started by Compose | Queue manager `QM1` on ports `1414` / `9443` |
+| **Solace PubSub+** | Official Solace container, started by Compose | SMF host port `55554`, Broker Manager host port `8098` |
 
 **Full pull/run details:** **[docs/USAGE_GUIDE.md](docs/USAGE_GUIDE.md)**  
+**Windows, macOS, and Linux differences** (AirPlay port 5000, Apple Silicon amd64 warning, Python 3.14 vs 3.15): **[docs/OS_NOTES.md](docs/OS_NOTES.md)**  
 - All-in-one image: [`rcarioto/messaging-lab`](https://hub.docker.com/r/rcarioto/messaging-lab)  
 - This Compose repo: [`rcarioto/Messaging-Docker-Project`](https://github.com/rcarioto/Messaging-Docker-Project)
 
@@ -81,8 +84,8 @@ There are **two ways** to run messaging software from this project:
 - **Type**: Simple Message Queue System
 - **Protocols**: HTTP API
 - **Features**: Real-time messaging, easy setup, no complex configurations
-- **Port**: 5000 (HTTP API)
-- **Web Console**: http://localhost:5000 (SimpleMQ API)
+- **Port**: 5001 on the host (5000 inside the container; macOS AirPlay uses 5000)
+- **Web Console**: http://localhost:5001 (SimpleMQ API)
 
 ### 11. **Zyre** (Demo)
 - **Type**: Distributed Messaging Framework (ZeroMQ-based)
@@ -129,7 +132,7 @@ docker run --rm --name messaging-lab --shm-size=1g \
   -p 5675:5675 -p 15672:15672 \
   -p 9092:9092 \
   -p 4222:4222 -p 8222:8222 \
-  -p 5000:5000 -p 8086:8086 \
+  -p 5001:5000 -p 8086:8086 \
   rcarioto/messaging-lab:latest
 ```
 
@@ -179,7 +182,7 @@ docker-compose restart rabbitmq
 | NATS Monitor | http://localhost:8222 | - | - | 8222 |
 | RocketMQ Dashboard | http://localhost:8082 | - | - | 8082 |
 | Hermes Frontend | http://localhost:8088 | - | - | 8088 |
-| SimpleMQ API | http://localhost:5000 | - | - | 5000 |
+| SimpleMQ API | http://localhost:5001 | - | - | 5001 |
 
 ## Connection Examples
 
@@ -228,7 +231,7 @@ curl -X POST http://localhost:8086/topics/my-topic \
 ### SimpleMQ
 ```python
 import requests
-response = requests.post('http://localhost:5000/send', 
+response = requests.post('http://localhost:5001/send', 
                         json={'message': 'Hello from SimpleMQ'})
 ```
 
@@ -307,6 +310,7 @@ Use the included performance testing scripts in `tests/` directory:
 2. **Memory Issues**: Increase Docker memory allocation
 3. **Permission Issues**: Check file permissions in config directories
 4. **Host cannot reach published ports** (Redis/Kafka timeouts or “connection reset by peer” while `docker exec` still works): often Avahi has broken the `docker0` bridge. See **[docs/TROUBLESHOOTING_AVAHI_DOCKER.md](docs/TROUBLESHOOTING_AVAHI_DOCKER.md)** for symptoms, cause, immediate repair, and a lasting Avahi fix.
+5. **macOS, Windows, or a different Linux host**: port clashes (AirPlay on 5000, macOS blocking 55555), the Apple Silicon amd64 warning, and client tools that require Python 3.14 while 3.15 is installed. See **[docs/OS_NOTES.md](docs/OS_NOTES.md)**.
 
 ### Logs and Debugging
 ```bash

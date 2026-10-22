@@ -24,7 +24,7 @@ services:
       - "4222:4222"
       - "8222:8222"
       # Demos
-      - "5000:5000"
+      - "5001:5000"  # host 5001: macOS AirPlay uses 5000
       - "8086:8086"
     shm_size: "1gb"
     mem_limit: 8g
