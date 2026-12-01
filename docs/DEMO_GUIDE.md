@@ -29,15 +29,18 @@ cd Messaging-Docker-Project
 # Optional IBM MQ + Solace sidecars (Compose services in this repo)
 docker compose up -d ibmmq solace
 
-# Preferred for this playground (includes Kafka SASL port 9094): build from the repo
-docker compose -f docker-compose.all-in-one.yml up -d --build
+# --- messaging-lab (pick one) ---
 
-# Or pull the Hub image (ensure it is recent enough to expose Kafka 9094):
-# docker start messaging-lab 2>/dev/null || docker run -d --name messaging-lab --shm-size=1g \
-#   -p 6379:6379 -p 61616:61616 -p 61613:61613 -p 1883:1883 -p 5672:5672 -p 8161:8161 \
-#   -p 5675:5675 -p 15672:15672 -p 9092:9092 -p 9094:9094 -p 4222:4222 -p 8222:8222 \
-#   -p 5001:5000 -p 8086:8086 \
-#   rcarioto/messaging-lab:latest
+# A) Pull from Docker Hub (simplest for new users)
+docker pull rcarioto/messaging-lab:latest
+docker start messaging-lab 2>/dev/null || docker run -d --name messaging-lab --shm-size=1g \
+  -p 6379:6379 -p 61616:61616 -p 61613:61613 -p 1883:1883 -p 5672:5672 -p 8161:8161 \
+  -p 5675:5675 -p 15672:15672 -p 9092:9092 -p 9094:9094 -p 4222:4222 -p 8222:8222 \
+  -p 5001:5000 -p 8086:8086 \
+  rcarioto/messaging-lab:latest
+
+# B) Or build from this repo instead of pulling:
+# docker compose -f docker-compose.all-in-one.yml up -d --build
 ```
 
 To stop when finished (or before a clean manual restart):
@@ -64,6 +67,22 @@ source ~/messaging_tools/mq_env/bin/activate
 | IBM MQ | `MQulator-main` (`MQrest.py`, optionally `MQbrowse` / `MQulator`) | REST put/browse/auth; TLS clients when you add MQTLS |
 | Solace | `SolaceClient-main` (`SolaceSEMP.py`, `SolaceClient.py`, `SolaceVPNscan.py`) | SEMP enum/auth, SMF validate/monitor (`--no-tls`), VPN scan |
 | Any cleartext hop | `parley-main/parley.py` | Intercept / show credentials crossing the wire |
+
+### Repo helper scripts (newbie-friendly)
+
+From the repo root (`Messaging-Docker-Project` / `MessagingDockerProject`):
+
+| Script | Purpose |
+|---|---|
+| `./scripts/redis-set-password.sh [pass]` | Set Redis `requirepass` (`--clear` to remove) |
+| `./scripts/kafka-create-scram-user.sh [user] [pass]` | Create Kafka SCRAM user (use on port **9094**) |
+| `./scripts/kafka-scram-produce.py` | Produce one message with SASL/SCRAM |
+| `./scripts/activemq-create-user.sh [user] [pass]` | Add ActiveMQ console + JAAS broker user, restart ActiveMQ |
+| `./scripts/ibmmq-create-demo-queue.sh [queue]` | Create IBM MQ queue + grant `app` PUT/GET/BROWSE |
+| `./scripts/solace-create-queue.sh [queue]` | Create Solace queue via SEMP |
+| `./scripts/solace-create-user.sh [user] [pass]` | Create Solace client username via SEMP |
+
+Defaults are `demo` / `DemoPass123` where a user/password applies.
 
 Optional cleartext intercept (e.g. Redis or STOMP through a local proxy):
 
@@ -148,9 +167,13 @@ redis-cli -h 127.0.0.1 -p 6379 -a redis PING
 
 ### Phase 3 — Harden: require a password
 
-Admin change (native only on this image):
+```bash
+# from repo root
+./scripts/redis-set-password.sh DemoPass123
+```
 
 ```bash
+# native
 docker exec messaging-lab redis-cli CONFIG SET requirepass 'DemoPass123'
 ```
 
@@ -479,17 +502,14 @@ HACKtiveMQ GUI: open **STOMPscan** against `127.0.0.1:61613` (TCP, not SSL) and 
 
 ### Phase 3 — Harden: add a demo user
 
-In the console, or via `users.properties` / `groups.properties` (and authorization entries in `activemq.xml`) add:
-
-```text
-# users.properties
-demo=DemoPass123
-
-# groups.properties
-users=demo
+```bash
+# from repo root — updates properties, enables JAAS on the broker if needed, restarts ActiveMQ
+./scripts/activemq-create-user.sh demo DemoPass123
 ```
 
-Restart ActiveMQ after file changes. Re-test:
+Manual equivalent: edit `users.properties` / `groups.properties` / `jetty-realm.properties` inside the container, ensure `jaasAuthenticationPlugin` is in `activemq.xml`, then `supervisorctl restart activemq`.
+
+Re-test:
 
 ```bash
 $MOW tcp 127.0.0.1 61616 demo DemoPass123 DEMO.QUEUE writequeue
@@ -560,7 +580,12 @@ cd ~/messaging_tools/MQulator-main
 
 ### Phase 1 — Prepare queues
 
-Queue define is admin prep via `runmqsc` (no home-tool create). Confirm with MQrest.
+Queue define is admin prep via `runmqsc` (or the helper). Confirm with MQrest.
+
+```bash
+# from repo root
+./scripts/ibmmq-create-demo-queue.sh DEMO.QUEUE
+```
 
 ```bash
 docker exec -i ibmmq bash -c 'echo "DISPLAY QLOCAL(DEV.*)" | runmqsc QM1'
@@ -695,13 +720,18 @@ cd ~/messaging_tools/SolaceClient-main
 
 ### Phase 1 — Prepare queues
 
-Queue create is SEMP write via `curl` (SolaceSEMP focuses on assessment/enum). Then enumerate with the home tool.
+```bash
+# from repo root
+./scripts/solace-create-queue.sh demo/queue
+```
 
 ```bash
 curl -s -u admin:admin -X POST 'http://127.0.0.1:8098/SEMP/v2/config/msgVpns/default/queues' \
   -H 'Content-Type: application/json' \
   -d '{"queueName":"demo/queue","accessType":"exclusive","egressEnabled":true,"ingressEnabled":true,"permission":"consume"}'
 ```
+
+Enumerate with the home tool:
 
 ```bash
 python SolaceSEMP.py --server 127.0.0.1:8098 --username admin --password admin --no-tls \
@@ -759,7 +789,10 @@ curl -s -o /dev/null -w '%{http_code}\n' -X POST 'http://127.0.0.1:9000/TOPIC/de
 
 ### Phase 3 — Harden: client username / password
 
-Create user (SEMP write via curl), then confirm with home tools:
+```bash
+# from repo root
+./scripts/solace-create-user.sh demo DemoPass123
+```
 
 ```bash
 curl -s -u admin:admin -X POST \
@@ -767,6 +800,8 @@ curl -s -u admin:admin -X POST \
   -H 'Content-Type: application/json' \
   -d '{"clientUsername":"demo","password":"DemoPass123","enabled":true}'
 ```
+
+Confirm with home tools:
 
 ```bash
 python SolaceSEMP.py --server 127.0.0.1:8098 --username admin --password admin --no-tls \

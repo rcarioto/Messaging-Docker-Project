@@ -98,6 +98,18 @@ echo "hello-scram" | kafka-console-producer.sh \
 '
 ```
 
+### Helper scripts (repo `scripts/`)
+
+| Script | Purpose |
+|---|---|
+| `redis-set-password.sh` | Set/clear Redis `requirepass` |
+| `kafka-create-scram-user.sh` | Create Kafka SCRAM user (port 9094) |
+| `kafka-scram-produce.py` | SASL produce test |
+| `activemq-create-user.sh` | Add ActiveMQ user + enable JAAS |
+| `ibmmq-create-demo-queue.sh` | Create IBM MQ queue + grant `app` |
+| `solace-create-queue.sh` | Create Solace queue (SEMP) |
+| `solace-create-user.sh` | Create Solace client username (SEMP) |
+
 ### NATS
 ```bash
 curl -s http://localhost:8222/varz | head
