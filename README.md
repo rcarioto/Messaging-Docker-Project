@@ -12,6 +12,7 @@ There are **two ways** to run messaging software from this project:
 | **Solace PubSub+** | Official Solace container, started by Compose | SMF host port `55554`, Broker Manager host port `8098` |
 
 **Full pull/run details:** **[docs/USAGE_GUIDE.md](docs/USAGE_GUIDE.md)**  
+**Live demo script** (IBM MQ, Solace, ActiveMQ, Kafka, Redis): **[docs/DEMO_GUIDE.md](docs/DEMO_GUIDE.md)**  
 **Windows, macOS, and Linux differences** (AirPlay port 5000, Apple Silicon amd64 warning, Python 3.14 vs 3.15): **[docs/OS_NOTES.md](docs/OS_NOTES.md)**  
 - All-in-one image: [`rcarioto/messaging-lab`](https://hub.docker.com/r/rcarioto/messaging-lab)  
 - This Compose repo: [`rcarioto/Messaging-Docker-Project`](https://github.com/rcarioto/Messaging-Docker-Project)
@@ -36,7 +37,7 @@ There are **two ways** to run messaging software from this project:
 - **Type**: Distributed Streaming Platform
 - **Protocols**: Kafka Protocol
 - **Features**: High-throughput, fault-tolerant, real-time streaming
-- **Port**: 9092 (Kafka), 2181 (Zookeeper)
+- **Port**: 9092 (Kafka PLAINTEXT), 9094 (Kafka SASL/SCRAM)
 - **Web Console**: http://localhost:8080 (Kafka UI)
 
 ### 4. **Redis** (v7.2)
@@ -130,13 +131,20 @@ docker run --rm --name messaging-lab --shm-size=1g \
   -p 6379:6379 \
   -p 61616:61616 -p 61613:61613 -p 1883:1883 -p 5672:5672 -p 8161:8161 \
   -p 5675:5675 -p 15672:15672 \
-  -p 9092:9092 \
+  -p 9092:9092 -p 9094:9094 \
   -p 4222:4222 -p 8222:8222 \
   -p 5001:5000 -p 8086:8086 \
   rcarioto/messaging-lab:latest
 ```
 
-Ports, credentials, and smoke tests: **[docs/USAGE_GUIDE.md](docs/USAGE_GUIDE.md)**.
+For a local playground build from this repo (includes Kafka SASL on **9094**):
+
+```bash
+docker compose -f docker-compose.all-in-one.yml up -d --build
+```
+
+Ports, credentials, smoke tests: **[docs/USAGE_GUIDE.md](docs/USAGE_GUIDE.md)**.  
+Auth/encryption demo walkthrough: **[docs/DEMO_GUIDE.md](docs/DEMO_GUIDE.md)**.
 
 ### Option B — Full multi-container Compose stack
 

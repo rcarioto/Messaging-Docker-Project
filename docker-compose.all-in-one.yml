@@ -18,8 +18,9 @@ services:
       # RabbitMQ (AMQP remapped; management default)
       - "5675:5675"
       - "15672:15672"
-      # Kafka
+      # Kafka (9092 open PLAINTEXT; 9094 SASL/SCRAM)
       - "9092:9092"
+      - "9094:9094"
       # NATS
       - "4222:4222"
       - "8222:8222"

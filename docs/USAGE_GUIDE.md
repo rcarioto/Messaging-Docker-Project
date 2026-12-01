@@ -8,6 +8,8 @@ Pull one Docker image and run the main message brokers locally for development a
 
 This was developed on Ubuntu. Windows, macOS, and Linux can run the same images. Host port and Python differences are in **[OS_NOTES.md](OS_NOTES.md)**. SimpleMQ is published on host port **5001** because macOS AirPlay uses **5000**. Solace SMF is published on host port **55554** because macOS blocks **55555**.
 
+For a step-by-step demo of IBM MQ, Solace, ActiveMQ, Kafka, and Redis (config + commands), see **[DEMO_GUIDE.md](DEMO_GUIDE.md)**.
+
 ---
 
 ## Quick start
@@ -15,11 +17,14 @@ This was developed on Ubuntu. Windows, macOS, and Linux can run the same images.
 ```bash
 docker pull rcarioto/messaging-lab:latest
 
+# From a clone of this repo (recommended playground path — includes Kafka SASL on 9094):
+# docker compose -f docker-compose.all-in-one.yml up -d --build
+
 docker run --rm --name messaging-lab --shm-size=1g \
   -p 6379:6379 \
   -p 61616:61616 -p 61613:61613 -p 1883:1883 -p 5672:5672 -p 8161:8161 \
   -p 5675:5675 -p 15672:15672 \
-  -p 9092:9092 \
+  -p 9092:9092 -p 9094:9094 \
   -p 4222:4222 -p 8222:8222 \
   -p 5001:5000 -p 8086:8086 \
   rcarioto/messaging-lab:latest
@@ -42,7 +47,7 @@ If port `6379` is already in use (for example a host Redis), stop that service f
 | **Redis** | Cache / pub-sub | `6379` | `redis-cli -h localhost ping` |
 | **ActiveMQ Classic** | JMS / multi-protocol broker | `61616` OpenWire, `61613` STOMP, `1883` MQTT, `5672` AMQP, `8161` console | http://localhost:8161/admin — `admin` / `admin` |
 | **RabbitMQ** | AMQP broker | `5675` AMQP, `15672` management | http://localhost:15672 — `guest` / `guest` |
-| **Kafka** (KRaft) | Streaming log | `9092` | No separate ZooKeeper |
+| **Kafka** (KRaft) | Streaming log | `9092` PLAINTEXT (open), `9094` SASL/SCRAM | Create users with `./scripts/kafka-create-scram-user.sh` — see DEMO_GUIDE |
 | **NATS** | Lightweight messaging | `4222`, monitor `8222` | http://localhost:8222 |
 | **SimpleMQ** demo | HTTP in-memory queue | `5001` | http://localhost:5001/health |
 | **Hermes-style** demo | REST → Kafka | `8086` | http://localhost:8086/health |
@@ -81,6 +86,16 @@ docker exec messaging-lab bash -c \
   'echo "hello-kafka" | kafka-console-producer.sh --bootstrap-server localhost:9092 --topic test'
 docker exec messaging-lab kafka-console-consumer.sh --bootstrap-server localhost:9092 \
   --topic test --from-beginning --timeout-ms 5000
+
+# Create a SCRAM user, then produce on the SASL port (9094)
+./scripts/kafka-create-scram-user.sh demo DemoPass123
+docker exec messaging-lab bash -c '
+echo "hello-scram" | kafka-console-producer.sh \
+  --bootstrap-server localhost:9094 --topic test \
+  --producer-property security.protocol=SASL_PLAINTEXT \
+  --producer-property sasl.mechanism=SCRAM-SHA-256 \
+  --producer-property sasl.jaas.config="org.apache.kafka.common.security.scram.ScramLoginModule required username=\"demo\" password=\"DemoPass123\";"
+'
 ```
 
 ### NATS
