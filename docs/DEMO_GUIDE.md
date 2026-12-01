@@ -43,13 +43,36 @@ docker start messaging-lab 2>/dev/null || docker run -d --name messaging-lab --s
 # docker compose -f docker-compose.all-in-one.yml up -d --build
 ```
 
-To stop when finished (or before a clean manual restart):
+### Stop (keep containers for a quick restart later)
 
 ```bash
 docker stop messaging-lab ibmmq solace
-# optional — remove messaging-lab so the next `docker run` / compose build can recreate it:
-# docker rm messaging-lab
 ```
+
+### Full reset — wipe demo state and start from the beginning
+
+Use this when you want a clean demo (new queues/users gone, need `docker pull` / recreate again).
+
+```bash
+# from the repo root
+cd Messaging-Docker-Project   # or MessagingDockerProject
+
+# One-shot helper (recommended):
+./scripts/demo-reset.sh
+
+# Or do it by hand:
+docker stop messaging-lab ibmmq solace 2>/dev/null || true
+docker rm -f messaging-lab ibmmq solace 2>/dev/null || true
+docker compose stop ibmmq solace 2>/dev/null || true
+docker compose rm -f ibmmq solace 2>/dev/null || true
+# wipe IBM MQ / Solace persisted data (queues, client users, etc.)
+docker volume ls -q | grep -E 'ibmmq-data|solace-data' | while read -r v; do docker volume rm "$v"; done
+# remove local lab images so the next start must pull (or build) again
+docker rmi rcarioto/messaging-lab:latest messaging-lab:latest 2>/dev/null || true
+# optional — also drop IBM/Solace base images:  ./scripts/demo-reset.sh --all-images
+```
+
+Then go back to **If they are not up** above (`docker pull` + `docker run`, and `docker compose up -d ibmmq solace`).
 
 Activate the shared venv (most Python tools expect it):
 
@@ -81,6 +104,7 @@ From the repo root (`Messaging-Docker-Project` / `MessagingDockerProject`):
 | `./scripts/ibmmq-create-demo-queue.sh [queue]` | Create IBM MQ queue + grant `app` PUT/GET/BROWSE |
 | `./scripts/solace-create-queue.sh [queue]` | Create Solace queue via SEMP |
 | `./scripts/solace-create-user.sh [user] [pass]` | Create Solace client username via SEMP |
+| `./scripts/demo-reset.sh` | Full teardown so the next run needs `docker pull` again |
 
 Defaults are `demo` / `DemoPass123` where a user/password applies.
 

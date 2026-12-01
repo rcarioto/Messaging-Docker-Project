@@ -109,6 +109,7 @@ echo "hello-scram" | kafka-console-producer.sh \
 | `ibmmq-create-demo-queue.sh` | Create IBM MQ queue + grant `app` |
 | `solace-create-queue.sh` | Create Solace queue (SEMP) |
 | `solace-create-user.sh` | Create Solace client username (SEMP) |
+| `demo-reset.sh` | Wipe containers/volumes/lab image for a clean demo restart |
 
 ### NATS
 ```bash
